@@ -80,6 +80,6 @@ def deletar_categoria(id_categoria: int):
         return {"mensagem" : f"Categoria com ID {id_categoria} deletada com sucesso"}
     except ForeignKeyViolation:
         conn.rollback()
-        raise HTTPException(status_code=409, detail="Não é possível deletar a categoria, pois existem itens associados a ela.")
+        raise HTTPException(status_code=409, detail="Não é possível deletar a categoria, pois existem objetos associados a ela.")
     finally:
         conn.close()
