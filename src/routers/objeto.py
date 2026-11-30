@@ -7,7 +7,7 @@ from database import get_connection
 
 router = APIRouter(prefix="/objetos", tags=["Objetos"])
 
-class Lugar(BaseModel): # modelo de dados para criar um novo lugar
+class Objeto(BaseModel): # modelo de dados para criar um novo lugar
     id_categoria: int
     id_lugar: int
     nome: str
@@ -21,8 +21,8 @@ def listar_objetos():
         cur.execute("select o.id_objeto, o.id_categoria, o.id_lugar, o.nome_objeto, o.descricao_objeto, c.nome_categoria, l.nome_lugar from objeto o join categoria c on o.id_categoria = c.id_categoria join lugar l on o.id_lugar = l.id_lugar order by o.id_objeto;")
         resultado = []
         objetos = cur.fetchall()
-        for c in objetos:
-            resultado.append({"id" : c[0], "id_categoria" : c[1], "id_lugar" : c[2], "nome" : c[3], "descricao" : c[4], "nome_categoria" : c[5], "nome_lugar" : c[6]})
+        for o in objetos:
+            resultado.append({"id" : o[0], "id_categoria" : o[1], "id_lugar" : o[2], "nome" : o[3], "descricao" : o[4], "nome_categoria" : o[5], "nome_lugar" : o[6]})
         cur.close()
         return {"objetos" : resultado}
     finally:
@@ -43,7 +43,7 @@ def buscar_objeto(id_objeto: int):
         conn.close()
 
 @router.post("", status_code=201) # metodo para criar um novo lugar
-def criar_objeto(objeto: Lugar):
+def criar_objeto(objeto: Objeto):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -54,12 +54,12 @@ def criar_objeto(objeto: Lugar):
         return {"id" : id_objeto, "id_categoria" : objeto.id_categoria, "id_lugar" : objeto.id_lugar, "nome" : objeto.nome, "descricao" : objeto.descricao}
     except ForeignKeyViolation:
         conn.rollback()
-        raise HTTPException(status_code=409, detail="Não é possível criar o objeto, pois a categoria ou o lugar informado não existem.")
+        raise HTTPException(status_code=422, detail="Não é possível criar o objeto, pois a categoria ou o lugar informado não existem.")
     finally:
         conn.close()
 
 @router.put("/{id_objeto}") # metodo para atualizar um lugar existente
-def atualizar_objeto(id_objeto: int, objeto: Lugar):
+def atualizar_objeto(id_objeto: int, objeto: Objeto):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -71,7 +71,7 @@ def atualizar_objeto(id_objeto: int, objeto: Lugar):
         return {"id" : id_objeto, "id_categoria" : objeto.id_categoria, "id_lugar" : objeto.id_lugar, "nome" : objeto.nome, "descricao" : objeto.descricao}
     except ForeignKeyViolation:
         conn.rollback()
-        raise HTTPException(status_code=409, detail="Não é possível atualizar o objeto, pois a categoria ou o lugar informado não existem.")
+        raise HTTPException(status_code=422, detail="Não é possível atualizar o objeto, pois a categoria ou o lugar informado não existem.")
     finally:
         conn.close()
 
