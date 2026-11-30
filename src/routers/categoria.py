@@ -1,23 +1,22 @@
+from typing import Optional
 from fastapi import APIRouter
 from pydantic import BaseModel
 from fastapi import HTTPException
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
 
-
 router = APIRouter(prefix="/categorias", tags=["Categorias"])
 
 class Categoria(BaseModel): # modelo de dados para criar uma nova categoria
     nome: str
-    descricao: str
-
+    descricao: Optional[str] = None
 
 @router.get("") #metodo para listar todas as categorias
 def listar_categorias():
     conn = get_connection()
     try:
         cur = conn.cursor()
-        cur.execute("select id_categoria, nome_categoria, descricao from categoria;")
+        cur.execute("select id_categoria, nome_categoria, descricao from categoria order by id_categoria;")
         resultado = []
         categorias = cur.fetchall()
         for c in categorias:
