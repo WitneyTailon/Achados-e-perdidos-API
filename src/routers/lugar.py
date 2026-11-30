@@ -83,6 +83,6 @@ def deletar_lugar(id_lugar: int):
         return {"mensagem" : f"Lugar com ID {id_lugar} deletado com sucesso"}
     except ForeignKeyViolation:
         conn.rollback()
-        raise HTTPException(status_code=409, detail="Não é possível deletar o lugar, pois existem itens associados a ele.")
+        raise HTTPException(status_code=409, detail="Não é possível deletar o lugar, pois existem objetos associados a ele.")
     finally:
         conn.close()
