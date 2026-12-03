@@ -10,6 +10,10 @@ class Curso(BaseModel): # modelo de dados para criar ou atualizar um curso
     nome: str
     carga_horaria: Optional[int] = Field(default=None, gt=0)
 
+class CursoPatch(BaseModel): # modelo para atualização parcial de um curso
+    nome: Optional[str] = None
+    carga_horaria: Optional[int] = Field(default=None, gt=0)
+
 @router.get("") # metodo para listar todos os cursos
 def listar_cursos():
     conn = get_connection()
@@ -63,6 +67,32 @@ def atualizar_curso(id_curso: int, curso: Curso):
         conn.commit()
         cur.close()
         return {"id" : id_curso, "nome" : curso.nome, "carga_horaria" : curso.carga_horaria}
+    finally:
+        conn.close()
+
+@router.patch("/{id_curso}") # metodo para atualizar parcialmente um curso
+def atualizar_parcial_curso(id_curso: int, curso: CursoPatch):
+    COLUNAS = {"nome": "nome_curso", "carga_horaria": "carga_horaria"}
+    dados = curso.model_dump(exclude_unset=True)
+
+    if not dados:
+        raise HTTPException(status_code=422, detail="Informe pelo menos um campo para atualizar.")
+    if "nome" in dados and dados["nome"] is None:
+        raise HTTPException(status_code=422, detail="O campo nome não pode ser nulo.")
+
+    set_clause = ", ".join(f"{COLUNAS[campo]} = %s" for campo in dados)
+    valores = list(dados.values()) + [id_curso]
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"update curso set {set_clause} where id_curso = %s returning id_curso, nome_curso, carga_horaria;", valores)
+        c = cur.fetchone()
+        if c is None:
+            raise HTTPException(status_code=404, detail="ID inexistente")
+        conn.commit()
+        cur.close()
+        return {"id" : c[0], "nome" : c[1], "carga_horaria" : c[2]}
     finally:
         conn.close()
 

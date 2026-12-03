@@ -1,7 +1,6 @@
 from typing import Optional
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from fastapi import HTTPException
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
 
@@ -9,6 +8,13 @@ router = APIRouter(prefix="/lugares", tags=["Lugares"])
 
 class Lugar(BaseModel): # modelo de dados para criar um novo lugar
     nome: str
+    bloco: Optional[int] = None
+    andar: Optional[int] = None
+    sala: Optional[int] = None
+    descricao: Optional[str] = None
+
+class LugarPatch(BaseModel): # modelo para atualização parcial de um lugar
+    nome: Optional[str] = None
     bloco: Optional[int] = None
     andar: Optional[int] = None
     sala: Optional[int] = None
@@ -67,6 +73,32 @@ def atualizar_lugar(id_lugar: int, lugar: Lugar):
         conn.commit()
         cur.close()
         return {"id" : id_lugar, "nome" : lugar.nome, "bloco" : lugar.bloco, "andar" : lugar.andar, "sala" : lugar.sala, "descricao" : lugar.descricao}
+    finally:
+        conn.close()
+
+@router.patch("/{id_lugar}") # metodo para atualizar parcialmente um lugar
+def atualizar_parcial_lugar(id_lugar: int, lugar: LugarPatch):
+    COLUNAS = {"nome": "nome_lugar", "bloco": "bloco", "andar": "andar", "sala": "sala", "descricao": "descricao_lugar"}
+    dados = lugar.model_dump(exclude_unset=True)
+
+    if not dados:
+        raise HTTPException(status_code=422, detail="Informe pelo menos um campo para atualizar.")
+    if "nome" in dados and dados["nome"] is None:
+        raise HTTPException(status_code=422, detail="O campo nome não pode ser nulo.")
+
+    set_clause = ", ".join(f"{COLUNAS[campo]} = %s" for campo in dados)
+    valores = list(dados.values()) + [id_lugar]
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"update lugar set {set_clause} where id_lugar = %s returning id_lugar, nome_lugar, bloco, andar, sala, descricao_lugar;", valores)
+        l = cur.fetchone()
+        if l is None:
+            raise HTTPException(status_code=404, detail="ID inexistente")
+        conn.commit()
+        cur.close()
+        return {"id" : l[0], "nome" : l[1], "bloco" : l[2], "andar" : l[3], "sala" : l[4], "descricao" : l[5]}
     finally:
         conn.close()
 

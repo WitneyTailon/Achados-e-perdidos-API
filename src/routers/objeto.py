@@ -1,7 +1,6 @@
 from typing import Optional
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from fastapi import HTTPException
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
 
@@ -11,6 +10,12 @@ class Objeto(BaseModel): # modelo de dados para criar um novo lugar
     id_categoria: int
     id_lugar: int
     nome: str
+    descricao: Optional[str] = None
+
+class ObjetoPatch(BaseModel): # modelo para atualização parcial de um objeto
+    id_categoria: Optional[int] = None
+    id_lugar: Optional[int] = None
+    nome: Optional[str] = None
     descricao: Optional[str] = None
 
 @router.get("") #metodo para listar todos os lugares
@@ -69,6 +74,36 @@ def atualizar_objeto(id_objeto: int, objeto: Objeto):
         conn.commit()
         cur.close()
         return {"id" : id_objeto, "id_categoria" : objeto.id_categoria, "id_lugar" : objeto.id_lugar, "nome" : objeto.nome, "descricao" : objeto.descricao}
+    except ForeignKeyViolation:
+        conn.rollback()
+        raise HTTPException(status_code=422, detail="Não é possível atualizar o objeto, pois a categoria ou o lugar informado não existem.")
+    finally:
+        conn.close()
+
+@router.patch("/{id_objeto}") # metodo para atualizar parcialmente um objeto
+def atualizar_parcial_objeto(id_objeto: int, objeto: ObjetoPatch):
+    COLUNAS = {"id_categoria": "id_categoria", "id_lugar": "id_lugar", "nome": "nome_objeto", "descricao": "descricao_objeto"}
+    dados = objeto.model_dump(exclude_unset=True)
+
+    if not dados:
+        raise HTTPException(status_code=422, detail="Informe pelo menos um campo para atualizar.")
+    for campo in ("id_categoria", "id_lugar", "nome"):
+        if campo in dados and dados[campo] is None:
+            raise HTTPException(status_code=422, detail=f"O campo {campo} não pode ser nulo.")
+
+    set_clause = ", ".join(f"{COLUNAS[campo]} = %s" for campo in dados)
+    valores = list(dados.values()) + [id_objeto]
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"update objeto set {set_clause} where id_objeto = %s returning id_objeto, id_categoria, id_lugar, nome_objeto, descricao_objeto;", valores)
+        o = cur.fetchone()
+        if o is None:
+            raise HTTPException(status_code=404, detail="ID inexistente")
+        conn.commit()
+        cur.close()
+        return {"id" : o[0], "id_categoria" : o[1], "id_lugar" : o[2], "nome" : o[3], "descricao" : o[4]}
     except ForeignKeyViolation:
         conn.rollback()
         raise HTTPException(status_code=422, detail="Não é possível atualizar o objeto, pois a categoria ou o lugar informado não existem.")

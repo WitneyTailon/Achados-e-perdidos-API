@@ -1,7 +1,6 @@
 from typing import Optional
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from fastapi import HTTPException
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
 
@@ -9,6 +8,10 @@ router = APIRouter(prefix="/categorias", tags=["Categorias"])
 
 class Categoria(BaseModel): # modelo de dados para criar uma nova categoria
     nome: str
+    descricao: Optional[str] = None
+
+class CategoriaPatch(BaseModel): # modelo para atualização parcial de uma categoria
+    nome: Optional[str] = None
     descricao: Optional[str] = None
 
 @router.get("") #metodo para listar todas as categorias
@@ -36,7 +39,7 @@ def buscar_categoria(id_categoria: int):
         if categoria is None:
             raise HTTPException(status_code=404, detail="ID inexistente")
         cur.close()
-        return {"id" : categoria[0], "nome" : categoria[1], "descricão" : categoria[2]}
+        return {"id" : categoria[0], "nome" : categoria[1], "descricao" : categoria[2]}
     finally:
         conn.close()
 
@@ -49,7 +52,7 @@ def criar_categoria(categoria: Categoria):
         id_categoria = cur.fetchone()[0]
         conn.commit()
         cur.close()
-        return {"id" : id_categoria, "nome" : categoria.nome, "descricão" : categoria.descricao}
+        return {"id" : id_categoria, "nome" : categoria.nome, "descricao" : categoria.descricao}
     finally:
         conn.close()
 
@@ -63,7 +66,33 @@ def atualizar_categoria(id_categoria: int, categoria: Categoria):
             raise HTTPException(status_code=404, detail="ID inexistente")
         conn.commit()
         cur.close()
-        return {"id" : id_categoria, "nome" : categoria.nome, "descricão" : categoria.descricao}
+        return {"id" : id_categoria, "nome" : categoria.nome, "descricao" : categoria.descricao}
+    finally:
+        conn.close()
+
+@router.patch("/{id_categoria}") # metodo para atualizar parcialmente uma categoria
+def atualizar_parcial_categoria(id_categoria: int, categoria: CategoriaPatch):
+    COLUNAS = {"nome": "nome_categoria", "descricao": "descricao"}
+    dados = categoria.model_dump(exclude_unset=True)
+
+    if not dados:
+        raise HTTPException(status_code=422, detail="Informe pelo menos um campo para atualizar.")
+    if "nome" in dados and dados["nome"] is None:
+        raise HTTPException(status_code=422, detail="O campo nome não pode ser nulo.")
+
+    set_clause = ", ".join(f"{COLUNAS[campo]} = %s" for campo in dados)
+    valores = list(dados.values()) + [id_categoria]
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"update categoria set {set_clause} where id_categoria = %s returning id_categoria, nome_categoria, descricao;", valores)
+        c = cur.fetchone()
+        if c is None:
+            raise HTTPException(status_code=404, detail="ID inexistente")
+        conn.commit()
+        cur.close()
+        return {"id" : c[0], "nome" : c[1], "descricao" : c[2]}
     finally:
         conn.close()
 

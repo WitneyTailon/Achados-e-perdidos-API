@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from psycopg2.errors import ForeignKeyViolation
@@ -7,6 +8,9 @@ router = APIRouter(prefix="/cargos", tags=["Cargos"])
 
 class Cargo(BaseModel): # modelo de dados para criar ou atualizar um cargo
     nome: str
+
+class CargoPatch(BaseModel): # modelo para atualização parcial de um cargo
+    nome: Optional[str] = None
 
 @router.get("") # metodo para listar todos os cargos
 def listar_cargos():
@@ -61,6 +65,32 @@ def atualizar_cargo(id_cargo: int, cargo: Cargo):
         conn.commit()
         cur.close()
         return {"id" : id_cargo, "nome" : cargo.nome}
+    finally:
+        conn.close()
+
+@router.patch("/{id_cargo}") # metodo para atualizar parcialmente um cargo
+def atualizar_parcial_cargo(id_cargo: int, cargo: CargoPatch):
+    COLUNAS = {"nome": "nome_cargo"}
+    dados = cargo.model_dump(exclude_unset=True)
+
+    if not dados:
+        raise HTTPException(status_code=422, detail="Informe pelo menos um campo para atualizar.")
+    if "nome" in dados and dados["nome"] is None:
+        raise HTTPException(status_code=422, detail="O campo nome não pode ser nulo.")
+
+    set_clause = ", ".join(f"{COLUNAS[campo]} = %s" for campo in dados)
+    valores = list(dados.values()) + [id_cargo]
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(f"update cargo set {set_clause} where id_cargo = %s returning id_cargo, nome_cargo;", valores)
+        c = cur.fetchone()
+        if c is None:
+            raise HTTPException(status_code=404, detail="ID inexistente")
+        conn.commit()
+        cur.close()
+        return {"id" : c[0], "nome" : c[1]}
     finally:
         conn.close()
 
