@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
@@ -34,7 +34,7 @@ def listar_objetos():
         conn.close()
 
 @router.get("/{id_objeto}") # metodo para buscar um lugar pelo id
-def buscar_objeto(id_objeto: int):
+def buscar_objeto(id_objeto: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -64,7 +64,7 @@ def criar_objeto(objeto: Objeto):
         conn.close()
 
 @router.put("/{id_objeto}") # metodo para atualizar um lugar existente
-def atualizar_objeto(id_objeto: int, objeto: Objeto):
+def atualizar_objeto(objeto: Objeto , id_objeto: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -81,7 +81,7 @@ def atualizar_objeto(id_objeto: int, objeto: Objeto):
         conn.close()
 
 @router.patch("/{id_objeto}") # metodo para atualizar parcialmente um objeto
-def atualizar_parcial_objeto(id_objeto: int, objeto: ObjetoPatch):
+def atualizar_parcial_objeto(objeto: ObjetoPatch , id_objeto: int = Path(gt=0)):
     COLUNAS = {"id_categoria": "id_categoria", "id_lugar": "id_lugar", "nome": "nome_objeto", "descricao": "descricao_objeto"}
     dados = objeto.model_dump(exclude_unset=True)
 
@@ -111,7 +111,7 @@ def atualizar_parcial_objeto(id_objeto: int, objeto: ObjetoPatch):
         conn.close()
 
 @router.delete("/{id_objeto}") # metodo para deletar um lugar existente
-def deletar_objeto(id_objeto: int):
+def deletar_objeto(id_objeto: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()

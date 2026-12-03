@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
@@ -36,7 +36,7 @@ def listar_lugares():
         conn.close()
 
 @router.get("/{id_lugar}") # metodo para buscar um lugar pelo id
-def buscar_lugar(id_lugar: int):
+def buscar_lugar(id_lugar: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -63,7 +63,7 @@ def criar_lugar(lugar: Lugar):
         conn.close()
 
 @router.put("/{id_lugar}") # metodo para atualizar um lugar existente
-def atualizar_lugar(id_lugar: int, lugar: Lugar):
+def atualizar_lugar(lugar: Lugar, id_lugar: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -77,7 +77,7 @@ def atualizar_lugar(id_lugar: int, lugar: Lugar):
         conn.close()
 
 @router.patch("/{id_lugar}") # metodo para atualizar parcialmente um lugar
-def atualizar_parcial_lugar(id_lugar: int, lugar: LugarPatch):
+def atualizar_parcial_lugar(lugar: LugarPatch, id_lugar: int = Path(gt=0)):
     COLUNAS = {"nome": "nome_lugar", "bloco": "bloco", "andar": "andar", "sala": "sala", "descricao": "descricao_lugar"}
     dados = lugar.model_dump(exclude_unset=True)
 
@@ -103,7 +103,7 @@ def atualizar_parcial_lugar(id_lugar: int, lugar: LugarPatch):
         conn.close()
 
 @router.delete("/{id_lugar}") # metodo para deletar um lugar existente
-def deletar_lugar(id_lugar: int):
+def deletar_lugar(id_lugar: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()

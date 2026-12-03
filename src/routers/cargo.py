@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
@@ -28,7 +28,7 @@ def listar_cargos():
         conn.close()
 
 @router.get("/{id_cargo}") # metodo para buscar um cargo pelo id
-def buscar_cargo(id_cargo: int):
+def buscar_cargo(id_cargo: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -55,7 +55,7 @@ def criar_cargo(cargo: Cargo):
         conn.close()
 
 @router.put("/{id_cargo}") # metodo para atualizar um cargo existente
-def atualizar_cargo(id_cargo: int, cargo: Cargo):
+def atualizar_cargo(cargo: Cargo, id_cargo: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -69,7 +69,7 @@ def atualizar_cargo(id_cargo: int, cargo: Cargo):
         conn.close()
 
 @router.patch("/{id_cargo}") # metodo para atualizar parcialmente um cargo
-def atualizar_parcial_cargo(id_cargo: int, cargo: CargoPatch):
+def atualizar_parcial_cargo(cargo: CargoPatch, id_cargo: int = Path(gt=0)):
     COLUNAS = {"nome": "nome_cargo"}
     dados = cargo.model_dump(exclude_unset=True)
 
@@ -95,7 +95,7 @@ def atualizar_parcial_cargo(id_cargo: int, cargo: CargoPatch):
         conn.close()
 
 @router.delete("/{id_cargo}") # metodo para deletar um cargo existente
-def deletar_cargo(id_cargo: int):
+def deletar_cargo(id_cargo: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()

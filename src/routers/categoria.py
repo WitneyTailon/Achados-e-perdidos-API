@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
@@ -30,7 +30,7 @@ def listar_categorias():
         conn.close()
 
 @router.get("/{id_categoria}") # metodo para buscar uma categoria pelo id
-def buscar_categoria(id_categoria: int):
+def buscar_categoria(id_categoria: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -57,7 +57,7 @@ def criar_categoria(categoria: Categoria):
         conn.close()
 
 @router.put("/{id_categoria}") # metodo para atualizar uma categoria existente
-def atualizar_categoria(id_categoria: int, categoria: Categoria):
+def atualizar_categoria(categoria: Categoria, id_categoria: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -71,7 +71,7 @@ def atualizar_categoria(id_categoria: int, categoria: Categoria):
         conn.close()
 
 @router.patch("/{id_categoria}") # metodo para atualizar parcialmente uma categoria
-def atualizar_parcial_categoria(id_categoria: int, categoria: CategoriaPatch):
+def atualizar_parcial_categoria(categoria: CategoriaPatch, id_categoria: int = Path(gt=0)):
     COLUNAS = {"nome": "nome_categoria", "descricao": "descricao"}
     dados = categoria.model_dump(exclude_unset=True)
 
@@ -97,7 +97,7 @@ def atualizar_parcial_categoria(id_categoria: int, categoria: CategoriaPatch):
         conn.close()
 
 @router.delete("/{id_categoria}") # metodo para deletar uma categoria existente
-def deletar_categoria(id_categoria: int):
+def deletar_categoria(id_categoria: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()

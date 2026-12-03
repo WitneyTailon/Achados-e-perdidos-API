@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
@@ -30,7 +30,7 @@ def listar_cursos():
         conn.close()
 
 @router.get("/{id_curso}") # metodo para buscar um curso pelo id
-def buscar_curso(id_curso: int):
+def buscar_curso(id_curso: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -57,7 +57,7 @@ def criar_curso(curso: Curso):
         conn.close()
 
 @router.put("/{id_curso}") # metodo para atualizar um curso existente
-def atualizar_curso(id_curso: int, curso: Curso):
+def atualizar_curso(curso: Curso, id_curso: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -71,7 +71,7 @@ def atualizar_curso(id_curso: int, curso: Curso):
         conn.close()
 
 @router.patch("/{id_curso}") # metodo para atualizar parcialmente um curso
-def atualizar_parcial_curso(id_curso: int, curso: CursoPatch):
+def atualizar_parcial_curso(curso: CursoPatch, id_curso: int = Path(gt=0)):
     COLUNAS = {"nome": "nome_curso", "carga_horaria": "carga_horaria"}
     dados = curso.model_dump(exclude_unset=True)
 
@@ -97,7 +97,7 @@ def atualizar_parcial_curso(id_curso: int, curso: CursoPatch):
         conn.close()
 
 @router.delete("/{id_curso}") # metodo para deletar um curso existente
-def deletar_curso(id_curso: int):
+def deletar_curso(id_curso: int = Path(gt=0)):
     conn = get_connection()
     try:
         cur = conn.cursor()
