@@ -73,12 +73,14 @@ def atualizar_categoria(categoria: Categoria, id_categoria: int = Path(gt=0)):
 @router.patch("/{id_categoria}") # metodo para atualizar parcialmente uma categoria
 def atualizar_parcial_categoria(categoria: CategoriaPatch, id_categoria: int = Path(gt=0)):
     COLUNAS = {"nome": "nome_categoria", "descricao": "descricao"}
+    NOTNULL_COLUMNS = {"nome": "nome_categoria"}
     dados = categoria.model_dump(exclude_unset=True)
 
     if not dados:
         raise HTTPException(status_code=422, detail="Informe pelo menos um campo para atualizar.")
-    if "nome" in dados and dados["nome"] is None:
-        raise HTTPException(status_code=422, detail="O campo nome não pode ser nulo.")
+    for campo in NOTNULL_COLUMNS:
+        if campo in dados and dados[campo] is None:
+            raise HTTPException(status_code=422, detail=f"O campo {campo} não pode ser nulo.")
 
     set_clause = ", ".join(f"{COLUNAS[campo]} = %s" for campo in dados)
     valores = list(dados.values()) + [id_categoria]

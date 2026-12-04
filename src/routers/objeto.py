@@ -83,17 +83,16 @@ def atualizar_objeto(objeto: Objeto , id_objeto: int = Path(gt=0)):
 @router.patch("/{id_objeto}") # metodo para atualizar parcialmente um objeto
 def atualizar_parcial_objeto(objeto: ObjetoPatch , id_objeto: int = Path(gt=0)):
     COLUNAS = {"id_categoria": "id_categoria", "id_lugar": "id_lugar", "nome": "nome_objeto", "descricao": "descricao_objeto"}
+    NOTNULL_COLUMNS = {"id_categoria": "id_categoria", "id_lugar": "id_lugar", "nome": "nome_objeto"}
     dados = objeto.model_dump(exclude_unset=True)
-
     if not dados:
         raise HTTPException(status_code=422, detail="Informe pelo menos um campo para atualizar.")
-    for campo in ("id_categoria", "id_lugar", "nome"):
+    for campo in NOTNULL_COLUMNS:
         if campo in dados and dados[campo] is None:
             raise HTTPException(status_code=422, detail=f"O campo {campo} não pode ser nulo.")
 
     set_clause = ", ".join(f"{COLUNAS[campo]} = %s" for campo in dados)
     valores = list(dados.values()) + [id_objeto]
-
     conn = get_connection()
     try:
         cur = conn.cursor()

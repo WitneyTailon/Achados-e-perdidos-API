@@ -28,8 +28,8 @@ def listar_lugares():
         cur.execute("select id_lugar, nome_lugar, bloco, andar, sala, descricao_lugar from lugar order by id_lugar;")
         resultado = []
         lugares = cur.fetchall()
-        for c in lugares:
-            resultado.append({"id" : c[0], "nome" : c[1], "bloco" : c[2], "andar" : c[3], "sala" : c[4], "descricao" : c[5]})
+        for l in lugares:
+            resultado.append({"id" : l[0], "nome" : l[1], "bloco" : l[2], "andar" : l[3], "sala" : l[4], "descricao" : l[5]})
         cur.close()
         return {"lugares" : resultado}
     finally:
@@ -79,12 +79,14 @@ def atualizar_lugar(lugar: Lugar, id_lugar: int = Path(gt=0)):
 @router.patch("/{id_lugar}") # metodo para atualizar parcialmente um lugar
 def atualizar_parcial_lugar(lugar: LugarPatch, id_lugar: int = Path(gt=0)):
     COLUNAS = {"nome": "nome_lugar", "bloco": "bloco", "andar": "andar", "sala": "sala", "descricao": "descricao_lugar"}
+    NOTNULL_COLUMNS = {"nome": "nome_lugar"}
     dados = lugar.model_dump(exclude_unset=True)
 
     if not dados:
         raise HTTPException(status_code=422, detail="Informe pelo menos um campo para atualizar.")
-    if "nome" in dados and dados["nome"] is None:
-        raise HTTPException(status_code=422, detail="O campo nome não pode ser nulo.")
+    for campo in NOTNULL_COLUMNS:
+        if campo in dados and dados[campo] is None:
+            raise HTTPException(status_code=422, detail=f"O campo {campo} não pode ser nulo.")
 
     set_clause = ", ".join(f"{COLUNAS[campo]} = %s" for campo in dados)
     valores = list(dados.values()) + [id_lugar]

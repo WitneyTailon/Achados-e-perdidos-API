@@ -82,17 +82,16 @@ def atualizar_usuario(usuario: UsuarioBase , cpf: str = Path(pattern=CPF_REGEX))
 
 @router.patch("/{cpf}") # metodo para atualizar parcialmente um usuario
 def atualizar_parcial_usuario(usuario: UsuarioPatch, cpf: str = Path(pattern=CPF_REGEX)):
+    COLUNAS = {"nome" : "nome", "telefone" : "telefone", "email" : "email"}
+    NOTNULL_COLUMNS = {"nome": "nome", "email": "email"}
     dados = usuario.model_dump(exclude_unset=True)
-
     if not dados:
         raise HTTPException(status_code=422, detail="Informe pelo menos um campo para atualizar.")
-    for campo in ("nome", "email"):
+    for campo in NOTNULL_COLUMNS:
         if campo in dados and dados[campo] is None:
             raise HTTPException(status_code=422, detail=f"O campo {campo} não pode ser nulo.")
-
     set_clause = ", ".join(f"{campo} = %s" for campo in dados)
     valores = list(dados.values()) + [cpf]
-
     conn = get_connection()
     try:
         cur = conn.cursor()
