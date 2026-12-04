@@ -1,18 +1,18 @@
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Path
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
 
 router = APIRouter(prefix="/categorias", tags=["Categorias"])
 
-class Categoria(BaseModel): # modelo de dados para criar uma nova categoria
-    nome: str
-    descricao: Optional[str] = None
+class Categoria(BaseModel):
+    nome: str = Field(min_length=2, max_length=100, examples=["Eletrônicos"])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Celulares, fones de ouvido e carregadores"])
 
-class CategoriaPatch(BaseModel): # modelo para atualização parcial de uma categoria
-    nome: Optional[str] = None
-    descricao: Optional[str] = None
+class CategoriaPatch(BaseModel):
+    nome: Optional[str] = Field(default=None, min_length=2, max_length=100, examples=["Informática"])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Notebooks, cabos e periféricos"])
 
 @router.get("") #metodo para listar todas as categorias
 def listar_categorias():

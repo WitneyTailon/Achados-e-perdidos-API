@@ -10,18 +10,16 @@ router = APIRouter(prefix="/solicitacoes-retirada", tags=["Solicitações de Ret
 CPF_REGEX = r"^\d{11}$"
 StatusSolicitacao = Literal["PENDENTE", "EM_ANALISE", "APROVADA", "RECUSADA", "CANCELADA"]
 
-
 def hora_atual() -> time:
     return datetime.now().time().replace(microsecond=0)
 
-
-class SolicitacaoRetirada(BaseModel):  # modelo de dados para criar/atualizar uma solicitação de retirada
-    cpf_usuario: str = Field(pattern=CPF_REGEX)
-    id_objeto: int = Field(gt=0)
-    data_solicitacao: date = Field(default_factory=date.today)
-    hora_solicitacao: time = Field(default_factory=hora_atual)
-    status: StatusSolicitacao = "PENDENTE"
-    descricao: Optional[str] = Field(default=None, max_length=255)
+class SolicitacaoRetirada(BaseModel):
+    cpf_usuario: str = Field(pattern=CPF_REGEX, examples=["10000039810"])
+    id_objeto: int = Field(gt=0, examples=[1])
+    data_solicitacao: date = Field(default_factory=date.today, examples=["2026-12-04"])
+    hora_solicitacao: time = Field(default_factory=hora_atual, examples=["14:30:00"])
+    status: StatusSolicitacao = Field(default="PENDENTE", examples=["PENDENTE"])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Solicitação de retirada de fone de ouvido"])
 
     @model_validator(mode="after")
     def validar_data_hora_solicitacao(self) -> "SolicitacaoRetirada":
@@ -29,14 +27,13 @@ class SolicitacaoRetirada(BaseModel):  # modelo de dados para criar/atualizar um
             raise ValueError("A data e hora da solicitação não podem ser maiores que o momento atual.")
         return self
 
-
-class SolicitacaoRetiradaPatch(BaseModel):  # modelo para atualização parcial de uma solicitação de retirada
-    cpf_usuario: Optional[str] = Field(default=None, pattern=CPF_REGEX)
-    id_objeto: Optional[int] = Field(default=None, gt=0)
-    data_solicitacao: Optional[date] = None
-    hora_solicitacao: Optional[time] = None
-    status: Optional[StatusSolicitacao] = None
-    descricao: Optional[str] = Field(default=None, max_length=255)
+class SolicitacaoRetiradaPatch(BaseModel):
+    cpf_usuario: Optional[str] = Field(default=None, pattern=CPF_REGEX, examples=["10000039810"])
+    id_objeto: Optional[int] = Field(default=None, gt=0, examples=[1])
+    data_solicitacao: Optional[date] = Field(default=None, examples=["2026-12-04"])
+    hora_solicitacao: Optional[time] = Field(default=None, examples=["14:30:00"])
+    status: Optional[StatusSolicitacao] = Field(default=None, examples=["APROVADA"])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Documentação conferida pela equipe"])
 
     @field_validator("data_solicitacao")
     @classmethod
@@ -54,7 +51,6 @@ class SolicitacaoRetiradaPatch(BaseModel):  # modelo para atualização parcial 
             if self.hora_solicitacao > datetime.now().time():
                 raise ValueError("A hora da solicitação não pode ser maior que a hora atual.")
         return self
-
 
 @router.get("")  # metodo para listar todas as solicitacoes de retirada
 def listar_solicitacoes():

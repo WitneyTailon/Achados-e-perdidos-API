@@ -1,22 +1,22 @@
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Path
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
 
 router = APIRouter(prefix="/objetos", tags=["Objetos"])
 
-class Objeto(BaseModel): # modelo de dados para criar um novo lugar
-    id_categoria: int
-    id_lugar: int
-    nome: str
-    descricao: Optional[str] = None
+class Objeto(BaseModel):
+    id_categoria: int = Field(gt=0, examples=[1])
+    id_lugar: int = Field(gt=0, examples=[2])
+    nome: str = Field(min_length=2, max_length=100, examples=["Fone de ouvido"])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Fone de ouvido de cor verde, em ótimo estado"])
 
-class ObjetoPatch(BaseModel): # modelo para atualização parcial de um objeto
-    id_categoria: Optional[int] = None
-    id_lugar: Optional[int] = None
-    nome: Optional[str] = None
-    descricao: Optional[str] = None
+class ObjetoPatch(BaseModel):
+    id_categoria: Optional[int] = Field(default=None, gt=0, examples=[1])
+    id_lugar: Optional[int] = Field(default=None, gt=0, examples=[3])
+    nome: Optional[str] = Field(default=None, min_length=2, max_length=100, examples=["Fone de ouvido Bluetooth"])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Encontrado próximo à bancada 4"])
 
 @router.get("") #metodo para listar todos os lugares
 def listar_objetos():

@@ -1,16 +1,17 @@
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Path
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
 
 router = APIRouter(prefix="/cargos", tags=["Cargos"])
 
-class Cargo(BaseModel): # modelo de dados para criar ou atualizar um cargo
-    nome: str
 
-class CargoPatch(BaseModel): # modelo para atualização parcial de um cargo
-    nome: Optional[str] = None
+class Cargo(BaseModel):
+    nome: str = Field(min_length=2, max_length=100, examples=["Técnico em Tecnologia da Informação"])
+
+class CargoPatch(BaseModel):
+    nome: Optional[str] = Field(default=None, min_length=2, max_length=100, examples=["Analista de Sistemas"])
 
 @router.get("") # metodo para listar todos os cargos
 def listar_cargos():

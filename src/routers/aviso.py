@@ -11,38 +11,29 @@ router = APIRouter(prefix="/avisos", tags=["Avisos"])
 def hora_atual() -> time:
     return datetime.now().time().replace(microsecond=0)
 
-class Aviso(BaseModel):  # modelo de dados para criar/atualizar um aviso
-    cpf_usuario: str = Field(pattern=r"^\d{11}$")
-    id_objeto: int = Field(..., gt=0)
-    data_envio: date = Field(default_factory=date.today)
-    hora_envio: time = Field(default_factory=hora_atual)
-    descricao: Optional[str] = Field(None, max_length=255)
-    status: Literal["ATIVO", "ENCERRADO"] = "ATIVO"
-    tipo: Literal["ACHADO", "PERDIDO"]
+class Aviso(BaseModel):
+    cpf_usuario: str = Field(pattern=r"^\d{11}$", examples=["10012685208"])
+    id_objeto: int = Field(gt=0, examples=[1])
+    data_envio: date = Field(default_factory=date.today, examples=["2026-12-04"])
+    hora_envio: time = Field(default_factory=hora_atual, examples=["14:30:00"])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Fone de ouvido verde encontrado no campus"])
+    status: Literal["ATIVO", "ENCERRADO"] = Field(default="ATIVO", examples=["ATIVO"])
+    tipo: Literal["ACHADO", "PERDIDO"] = Field(examples=["ACHADO"])
 
     @model_validator(mode="after")
     def validar_data_hora_envio(self) -> "Aviso":
-        agora = datetime.now()
-        envio = datetime.combine(self.data_envio, self.hora_envio)
-        if envio > agora:
+        if datetime.combine(self.data_envio, self.hora_envio) > datetime.now():
             raise ValueError("A data e hora de envio não podem ser maiores que o momento atual.")
         return self
 
-    @field_validator("data_envio")
-    @classmethod
-    def validar_data_envio(cls, valor: date) -> date:
-        if valor > date.today():
-            raise ValueError("A data de envio não pode ser maior que a data atual.")
-        return valor
-
-class AvisoPatch(BaseModel):  # modelo para atualização parcial de um aviso
-    cpf_usuario: Optional[str] = Field(None, pattern=r"^\d{11}$")
-    id_objeto: Optional[int] = Field(None, gt=0)
-    data_envio: Optional[date] = Field(None)
-    hora_envio: Optional[time] = Field(None)
-    descricao: Optional[str] = Field(None, max_length=255)
-    status: Optional[Literal["ATIVO", "ENCERRADO"]] = None
-    tipo: Optional[Literal["ACHADO", "PERDIDO"]] = None
+class AvisoPatch(BaseModel):
+    cpf_usuario: Optional[str] = Field(default=None, pattern=r"^\d{11}$", examples=["10012685208"])
+    id_objeto: Optional[int] = Field(default=None, gt=0, examples=[1])
+    data_envio: Optional[date] = Field(default=None, examples=["2026-12-04"])
+    hora_envio: Optional[time] = Field(default=None, examples=["14:30:00"])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Atualização da descrição do aviso"])
+    status: Optional[Literal["ATIVO", "ENCERRADO"]] = Field(default=None, examples=["ENCERRADO"])
+    tipo: Optional[Literal["ACHADO", "PERDIDO"]] = Field(default=None, examples=["ACHADO"])
 
     @field_validator("data_envio")
     @classmethod
@@ -53,11 +44,9 @@ class AvisoPatch(BaseModel):  # modelo para atualização parcial de um aviso
 
     @model_validator(mode="after")
     def validar_data_hora_envio(self) -> "AvisoPatch":
-        # Se ambos vieram no PATCH, valida o conjunto completo
         if self.data_envio is not None and self.hora_envio is not None:
             if datetime.combine(self.data_envio, self.hora_envio) > datetime.now():
                 raise ValueError("A data e hora de envio não podem ser maiores que o momento atual.")
-        # Se veio apenas a hora no PATCH, compara com o horário atual caso a data no banco possa ser hoje
         elif self.hora_envio is not None and self.data_envio is None:
             if self.hora_envio > datetime.now().time():
                 raise ValueError("A hora de envio não pode ser maior que a hora atual.")

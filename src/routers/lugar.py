@@ -1,24 +1,24 @@
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Path
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
 
 router = APIRouter(prefix="/lugares", tags=["Lugares"])
 
-class Lugar(BaseModel): # modelo de dados para criar um novo lugar
-    nome: str
-    bloco: Optional[int] = None
-    andar: Optional[int] = None
-    sala: Optional[int] = None
-    descricao: Optional[str] = None
+class Lugar(BaseModel):
+    nome: str = Field(min_length=2, max_length=100, examples=["Laboratório de Informática"])
+    bloco: Optional[int] = Field(default=None, examples=[1])
+    andar: Optional[int] = Field(default=None, examples=[1])
+    sala: Optional[int] = Field(default=None, examples=[2])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Laboratório de Informática localizado no bloco 1, andar 1"])
 
-class LugarPatch(BaseModel): # modelo para atualização parcial de um lugar
-    nome: Optional[str] = None
-    bloco: Optional[int] = None
-    andar: Optional[int] = None
-    sala: Optional[int] = None
-    descricao: Optional[str] = None
+class LugarPatch(BaseModel):
+    nome: Optional[str] = Field(default=None, min_length=2, max_length=100, examples=["Biblioteca"])
+    bloco: Optional[int] = Field(default=None, examples=[2])
+    andar: Optional[int] = Field(default=None, examples=[1])
+    sala: Optional[int] = Field(default=None, examples=[5])
+    descricao: Optional[str] = Field(default=None, max_length=255, examples=["Biblioteca localizada no bloco 2, andar 1"])
 
 @router.get("") #metodo para listar todos as lugares
 def listar_lugares():

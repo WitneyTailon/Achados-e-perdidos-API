@@ -6,13 +6,13 @@ from database import get_connection
 
 router = APIRouter(prefix="/cursos", tags=["Cursos"])
 
-class Curso(BaseModel): # modelo de dados para criar ou atualizar um curso
-    nome: str
-    carga_horaria: Optional[int] = Field(default=None, gt=0)
+class Curso(BaseModel):
+    nome: str = Field(min_length=2, max_length=150, examples=["Ciência da Computação"])
+    carga_horaria: Optional[int] = Field(default=None, gt=0, examples=[3200])
 
-class CursoPatch(BaseModel): # modelo para atualização parcial de um curso
-    nome: Optional[str] = None
-    carga_horaria: Optional[int] = Field(default=None, gt=0)
+class CursoPatch(BaseModel):
+    nome: Optional[str] = Field(default=None, min_length=2, max_length=150, examples=["Engenharia de Software"])
+    carga_horaria: Optional[int] = Field(default=None, gt=0, examples=[3600])
 
 @router.get("") # metodo para listar todos os cursos
 def listar_cursos():
