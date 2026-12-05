@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from database import get_connection
-from routers import categoria, lugar, curso, cargo, objeto, usuario, aviso, solicitacao_retirada, comprovante_propriedade
+from routers import categoria, lugar, curso, cargo, objeto, usuario, aviso, solicitacao_retirada, comprovante_propriedade, aluno
 
 app = FastAPI()
 app.include_router(categoria.router)
@@ -12,6 +12,7 @@ app.include_router(usuario.router)
 app.include_router(aviso.router)
 app.include_router(solicitacao_retirada.router)
 app.include_router(comprovante_propriedade.router)
+app.include_router(aluno.router)
 
 @app.get("/")
 def raiz():
