@@ -2,7 +2,10 @@ from fastapi import FastAPI
 from database import get_connection
 from routers import categoria, lugar, curso, cargo, objeto, usuario, aviso, solicitacao_retirada, comprovante_propriedade, aluno, funcionarios, gerente_achados_e_perdidos, devolucao
 
-app = FastAPI()
+app = FastAPI(
+    title="API de Achados e Perdidos",
+    description="API para gerenciamento de achados e perdidos.",
+)
 app.include_router(categoria.router)
 app.include_router(lugar.router)
 app.include_router(curso.router)
